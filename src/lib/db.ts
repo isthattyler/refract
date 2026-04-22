@@ -1,5 +1,5 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import { HistoryEntry, AppSettings } from '@/types';
+import { HistoryEntry } from '@/types';
 
 interface PromptForgeDB extends DBSchema {
   history: {

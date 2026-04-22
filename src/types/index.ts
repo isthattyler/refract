@@ -109,3 +109,6 @@ export interface ApiError {
   retryAfter?: number;
   rawResponse?: string;
 }
+
+// Theme
+export type Theme = 'dark' | 'light' | 'system';

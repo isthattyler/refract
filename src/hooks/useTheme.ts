@@ -11,7 +11,7 @@ export function useTheme() {
   }, [theme]);
 
   useEffect(() => {
-    const handleSystemChange = (e: MediaQueryListEvent) => {
+    const handleSystemChange = () => {
       if (useAppStore.getState().theme === 'system') {
         applyTheme('system');
       }

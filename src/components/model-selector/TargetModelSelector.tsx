@@ -1,5 +1,4 @@
 import { TARGET_MODELS } from '@/lib/constants';
-import { TargetModelId } from '@/types';
 import { useAppStore } from '@/stores/app-store';
 
 export function TargetModelSelector() {

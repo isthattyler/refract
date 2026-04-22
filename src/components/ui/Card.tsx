@@ -4,9 +4,10 @@ interface CardProps {
   children: React.ReactNode;
   className?: string;
   accentColor?: string;
+  style?: React.CSSProperties;
 }
 
-export function Card({ children, className = '', accentColor }: CardProps) {
+export function Card({ children, className = '', accentColor, style }: CardProps) {
   const borderStyle = accentColor 
     ? { borderColor: `${accentColor}33` }
     : {};
@@ -14,7 +15,7 @@ export function Card({ children, className = '', accentColor }: CardProps) {
   return (
     <div
       className={`bg-bg-card border rounded-xl overflow-hidden transition-all duration-200 ${className}`}
-      style={borderStyle}
+      style={{ ...borderStyle, ...style }}
       onMouseEnter={(e) => {
         if (accentColor) {
           e.currentTarget.style.borderColor = `${accentColor}77`;

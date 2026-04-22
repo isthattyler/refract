@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import { GenerateOptions, GenerateResponse, ApiError } from '@/types';
 import { OpenCodeGoProvider } from '@/api/providers/opencode-go';
 import { useAppStore } from '@/stores/app-store';
-import { STREAM_TIMEOUT } from '@/lib/constants';
 
 const provider = new OpenCodeGoProvider();
 
@@ -62,7 +61,6 @@ export function usePromptGeneration() {
   const setIsGenerating = useAppStore((state) => state.setIsGenerating);
   const incrementUsage = useAppStore((state) => state.incrementUsage);
   const setRateLimitStatus = useAppStore((state) => state.setRateLimitStatus);
-  const selectedOptimizerModel = useAppStore((state) => state.selectedOptimizerModel);
 
   const cancelGeneration = useCallback(() => {
     if (abortControllerRef.current) {

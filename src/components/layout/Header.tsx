@@ -18,7 +18,7 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
     setTheme(nextTheme);
   };
 
-  const themeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Sun;
+  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Sun;
 
   return (
     <header className="py-10 flex items-start justify-between">
@@ -47,7 +47,7 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
           className="p-2 rounded-lg border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-all"
           title={`Theme: ${theme}`}
         >
-          <themeIcon className="w-4 h-4" />
+          <ThemeIcon className="w-4 h-4" />
         </button>
 
         <button

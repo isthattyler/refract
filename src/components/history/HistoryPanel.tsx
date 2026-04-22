@@ -1,5 +1,5 @@
 import { Trash2, RotateCcw, Download } from 'lucide-react';
-import { HistoryEntry, TargetModel, OptimizerModel } from '@/types';
+import { HistoryEntry } from '@/types';
 import { TARGET_MODELS, OPTIMIZER_MODELS } from '@/lib/constants';
 
 interface HistoryPanelProps {

@@ -1,12 +1,11 @@
-import { TargetModel, OptimizerModel } from '@/types';
+import { TargetModel } from '@/types';
 
 interface OriginalPromptRefProps {
   originalPrompt: string;
   targetModel: TargetModel;
-  optimizerModel: OptimizerModel;
 }
 
-export function OriginalPromptRef({ originalPrompt, targetModel, optimizerModel }: OriginalPromptRefProps) {
+export function OriginalPromptRef({ originalPrompt, targetModel }: OriginalPromptRefProps) {
   return (
     <div className="bg-bg-card border border-border-subtle rounded-lg px-5 py-4 flex gap-3 items-start mb-5">
       <span className="text-[10px] text-text-muted font-mono uppercase tracking-wider flex-shrink-0 pt-0.5">

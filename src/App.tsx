@@ -9,11 +9,10 @@ import { PromptTextarea, TechniqueLegend } from '@/components/prompt-input';
 import { ResultsGrid, OriginalPromptRef, ViewToggle } from '@/components/results';
 import { HistoryPanel } from '@/components/history';
 import { ErrorBanner, ApiKeyModal } from '@/components/error';
-import { Button } from '@/components/ui';
 import { TARGET_MODELS, OPTIMIZER_MODELS, MAX_PROMPT_LENGTH } from '@/lib/constants';
 import { HistoryEntry } from '@/types';
 import { exportHistory } from '@/lib/db';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export default function App() {
   const [prompt, setPrompt] = useState('');
@@ -28,14 +27,12 @@ export default function App() {
     activeTab,
     copiedIndex,
     showHistory,
-    theme,
     setActiveTab,
     setShowHistory,
-    clearResults,
   } = useAppStore();
   
   const { generate, cancel, error, resetError } = usePromptGeneration();
-  const { history, loading: historyLoading, addToHistory, deleteHistoryItem, clearAllHistory } = useHistory();
+  const { history, loading: historyLoading, deleteHistoryItem, clearAllHistory } = useHistory();
   const { copy } = useClipboard();
 
   const targetModel = TARGET_MODELS.find((m) => m.id === selectedTargetModel);
@@ -192,7 +189,6 @@ export default function App() {
             <OriginalPromptRef
               originalPrompt={originalPrompt}
               targetModel={targetModel}
-              optimizerModel={optimizerModel}
             />
 
             <ResultsGrid
