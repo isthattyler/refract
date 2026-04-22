@@ -9,13 +9,16 @@ import { PromptTextarea, TechniqueLegend } from '@/components/prompt-input';
 import { ResultsGrid, OriginalPromptRef, ViewToggle } from '@/components/results';
 import { HistoryPanel } from '@/components/history';
 import { ErrorBanner, ApiKeyModal } from '@/components/error';
+import { Sparkles } from 'lucide-react';
 import { TARGET_MODELS, OPTIMIZER_MODELS, MAX_PROMPT_LENGTH } from '@/lib/constants';
 import { HistoryEntry } from '@/types';
 import { exportHistory } from '@/lib/db';
-import { Sparkles } from 'lucide-react';
 
 export default function App() {
   const [prompt, setPrompt] = useState('');
+  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+  const [hasServerKey, setHasServerKey] = useState(false);
+  
   const {
     selectedTargetModel,
     selectedOptimizerModel,
@@ -25,6 +28,7 @@ export default function App() {
     activeTab,
     copiedIndex,
     showHistory,
+    apiKey,
     setActiveTab,
     setShowHistory,
   } = useAppStore();
@@ -38,21 +42,53 @@ export default function App() {
 
 
 
+  // Check if server has API key configured
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/health`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.hasServerKey) {
+          setHasServerKey(true);
+        }
+      })
+      .catch(() => {
+        setHasServerKey(false);
+      });
+  }, []);
+
+  // Show API key modal on mount if no key is available
+  useEffect(() => {
+    if (!apiKey && !hasServerKey) {
+      setShowApiKeyModal(true);
+    }
+  }, [apiKey, hasServerKey]);
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Escape to cancel generation
-      if (e.key === 'Escape' && isGenerating) {
-        cancel();
+      // Escape to cancel generation or close modal
+      if (e.key === 'Escape') {
+        if (isGenerating) {
+          cancel();
+        }
+        if (showApiKeyModal) {
+          setShowApiKeyModal(false);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isGenerating, cancel]);
+  }, [isGenerating, cancel, showApiKeyModal]);
 
   const handleGenerate = useCallback(() => {
     if (!prompt.trim() || prompt.length > MAX_PROMPT_LENGTH) return;
+    
+    // Check if we have an API key (either from user or server)
+    if (!apiKey && !hasServerKey) {
+      setShowApiKeyModal(true);
+      return;
+    }
     
     resetError();
     generate({
@@ -60,7 +96,7 @@ export default function App() {
       targetModel: selectedTargetModel,
       optimizerModel: selectedOptimizerModel,
     });
-  }, [prompt, selectedTargetModel, selectedOptimizerModel, generate, resetError]);
+  }, [prompt, selectedTargetModel, selectedOptimizerModel, generate, resetError, apiKey, hasServerKey]);
 
   const handleCopy = useCallback((text: string, index?: number) => {
     copy(text, index);
@@ -98,7 +134,12 @@ export default function App() {
       <Background />
       
       <div className="relative z-10 max-w-7xl mx-auto px-6 pb-20">
-        <Header onToggleHistory={() => setShowHistory(!showHistory)} historyCount={history.length} />
+        <Header 
+          onToggleHistory={() => setShowHistory(!showHistory)} 
+          historyCount={history.length}
+          onToggleApiKey={() => setShowApiKeyModal(true)}
+          hasApiKey={!!apiKey || hasServerKey}
+        />
 
         {/* History Panel */}
         {showHistory && (
@@ -163,12 +204,15 @@ export default function App() {
             )}
           </button>
 
-          {/* Error Banner */}
-          {error && error.type === 'missing_key' && (
-            <ApiKeyModal onClose={resetError} />
+          {/* API Key Modal */}
+          {showApiKeyModal && (
+            <ApiKeyModal 
+              onClose={() => setShowApiKeyModal(false)} 
+              hasServerKey={hasServerKey}
+            />
           )}
           
-          {error && error.type !== 'missing_key' && (
+          {error && (
             <ErrorBanner error={error} onDismiss={resetError} />
           )}
         </div>

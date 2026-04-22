@@ -24,7 +24,11 @@ app.use('/api', generateRouter);
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    hasServerKey: !!process.env.OPENCODE_GO_API_KEY,
+  });
 });
 
 // Production: serve static files

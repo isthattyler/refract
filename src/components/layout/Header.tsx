@@ -1,4 +1,4 @@
-import { Sun, Moon, History } from 'lucide-react';
+import { Sun, Moon, History, Key, Check } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
@@ -6,9 +6,11 @@ import { Logo } from './Logo';
 interface HeaderProps {
   onToggleHistory: () => void;
   historyCount: number;
+  onToggleApiKey: () => void;
+  hasApiKey: boolean;
 }
 
-export function Header({ onToggleHistory, historyCount }: HeaderProps) {
+export function Header({ onToggleHistory, historyCount, onToggleApiKey, hasApiKey }: HeaderProps) {
   const { theme, setTheme } = useTheme();
   const showHistory = useAppStore((state) => state.showHistory);
 
@@ -33,6 +35,24 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        {/* API Key Status Button */}
+        <button
+          onClick={onToggleApiKey}
+          className={`p-2 rounded-lg border transition-all ${
+            hasApiKey
+              ? 'border-green-500/30 text-green-400 hover:bg-green-500/10'
+              : 'border-amber-500/30 text-amber-400 hover:bg-amber-500/10'
+          }`}
+          title={hasApiKey ? 'API key configured' : 'API key required'}
+        >
+          {hasApiKey ? (
+            <Check className="w-4 h-4" />
+          ) : (
+            <Key className="w-4 h-4" />
+          )}
+        </button>
+
+        {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
           className="p-2 rounded-lg border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-all"
@@ -41,6 +61,7 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
           <ThemeIcon className="w-4 h-4" />
         </button>
 
+        {/* History Toggle */}
         <button
           onClick={onToggleHistory}
           className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono transition-all ${
@@ -66,4 +87,5 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
       </div>
     </header>
   );
+
 }

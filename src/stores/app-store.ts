@@ -28,6 +28,9 @@ interface AppState {
   theme: Theme;
   historyLimit: number;
   
+  // Ephemeral API key (never persisted)
+  apiKey: string | null;
+  
   // Actions
   setSelectedTargetModel: (model: TargetModelId) => void;
   setSelectedOptimizerModel: (model: OptimizerModelId) => void;
@@ -41,6 +44,7 @@ interface AppState {
   setShowHistory: (show: boolean) => void;
   setTheme: (theme: Theme) => void;
   setHistoryLimit: (limit: number) => void;
+  setApiKey: (key: string | null) => void;
   clearResults: () => void;
 }
 
@@ -62,6 +66,7 @@ export const useAppStore = create<AppState>()(
       showHistory: false,
       theme: DEFAULT_THEME,
       historyLimit: DEFAULT_HISTORY_LIMIT,
+      apiKey: null,
       
       // Actions
       setSelectedTargetModel: (model) => set({ selectedTargetModel: model }),
@@ -91,6 +96,7 @@ export const useAppStore = create<AppState>()(
       setShowHistory: (show) => set({ showHistory: show }),
       setTheme: (theme) => set({ theme }),
       setHistoryLimit: (limit) => set({ historyLimit: limit }),
+      setApiKey: (key) => set({ apiKey: key }),
       clearResults: () => set({ originalPrompt: null, results: null }),
     }),
     {
@@ -100,6 +106,7 @@ export const useAppStore = create<AppState>()(
         selectedOptimizerModel: state.selectedOptimizerModel,
         theme: state.theme,
         historyLimit: state.historyLimit,
+        // apiKey is intentionally excluded - never persisted
       }),
     },
   )

@@ -7,34 +7,32 @@ import { buildSystemPrompt } from '../lib/system-prompt-builder';
 
 const router = Router();
 
-const openaiProvider = createOpenAICompatible({
-  name: 'opencode-go',
-  apiKey: process.env.OPENCODE_GO_API_KEY || '',
-  baseURL: 'https://opencode.ai/zen/go/v1',
-});
-
-const anthropicProvider = createAnthropic({
-  apiKey: process.env.OPENCODE_GO_API_KEY || '',
-  baseURL: 'https://opencode.ai/zen/go/v1',
-});
-
-router.post('/generate', async (req: Request<{}, {}, GenerateRequest>, res: Response) => {
+router.post('/generate', async (req: Request<{}, {}, GenerateRequest & { apiKey?: string }>, res: Response) => {
   try {
-    const { originalPrompt, targetModel, optimizerModel } = req.body;
+    const { originalPrompt, targetModel, optimizerModel, apiKey } = req.body;
 
     if (!originalPrompt || !targetModel || !optimizerModel) {
       res.status(400).json({ error: 'Missing required fields: originalPrompt, targetModel, optimizerModel' });
       return;
     }
 
-    if (!process.env.OPENCODE_GO_API_KEY) {
-      res.status(500).json({ error: 'OPENCODE_GO_API_KEY not configured' });
+    // Use client-provided API key if available, otherwise fall back to server env var
+    const key = apiKey || process.env.OPENCODE_GO_API_KEY;
+
+    if (!key) {
+      res.status(401).json({ 
+        error: 'API key required',
+        type: 'missing_key',
+        message: 'No API key provided. Please enter your OpenCode Go API key.'
+      });
       return;
     }
 
-    // Select provider based on model
+    // Select provider based on model, using the appropriate API key
     const isAnthropic = optimizerModel.startsWith('minimax-');
-    const provider = isAnthropic ? anthropicProvider : openaiProvider;
+    const provider = isAnthropic 
+      ? createAnthropic({ apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' })
+      : createOpenAICompatible({ name: 'opencode-go', apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' });
 
     const systemPrompt = buildSystemPrompt(targetModel);
 

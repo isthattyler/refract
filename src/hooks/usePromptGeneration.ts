@@ -64,6 +64,7 @@ export function usePromptGeneration() {
   const setIsGenerating = useAppStore((state) => state.setIsGenerating);
   const incrementUsage = useAppStore((state) => state.incrementUsage);
   const setRateLimitStatus = useAppStore((state) => state.setRateLimitStatus);
+  const apiKey = useAppStore((state) => state.apiKey);
 
   const cancelGeneration = useCallback(() => {
     if (abortControllerRef.current) {
@@ -82,7 +83,10 @@ export function usePromptGeneration() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(options),
+        body: JSON.stringify({
+          ...options,
+          apiKey: apiKey || undefined,
+        }),
         signal: abortControllerRef.current.signal,
       });
 
