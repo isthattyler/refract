@@ -341,7 +341,6 @@ MIT License - see LICENSE file for details.
 
 ## Acknowledgments
 
-- Original design inspired by prompt-optimizer.jsx
 - OpenCode Go for API infrastructure
 - Vercel AI SDK for seamless LLM integration
 - Radix UI for accessible primitives
