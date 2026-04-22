@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="og-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cc785c"/>
+      <stop offset="100%" stop-color="#7c6fff"/>
+    </linearGradient>
+    
+    <linearGradient id="og-beam-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f5a623" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#7c6fff" stop-opacity="0.6"/>
+    </linearGradient>
+    
+    <!-- Noise filter for texture -->
+    <filter id="og-noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="630" fill="#07070f"/>
+  
+  <!-- Subtle grid pattern -->
+  <g opacity="0.03">
+    <defs>
+      <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+        <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#ffffff" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="1200" height="630" fill="url(#grid)"/>
+  </g>
+  
+  <!-- Noise overlay -->
+  <rect width="1200" height="630" filter="url(#og-noise)" opacity="0.04"/>
+  
+  <!-- Large central prism logo -->
+  <g transform="translate(600, 280)">
+    <!-- Input beam -->
+    <line x1="0" y1="-80" x2="0" y2="-40" stroke="url(#og-beam-gradient)" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    
+    <!-- Hexagonal prism -->
+    <path 
+      d="M0 -30 L80 15 L80 105 L0 150 L-80 105 L-80 15 Z" 
+      stroke="url(#og-gradient)" 
+      stroke-width="3"
+      fill="url(#og-gradient)"
+      fill-opacity="0.15"
+      stroke-linejoin="round"
+    />
+    
+    <!-- Internal facets -->
+    <line x1="0" y1="-30" x2="0" y2="150" stroke="url(#og-gradient)" stroke-width="1.5" opacity="0.4"/>
+    <line x1="-80" y1="15" x2="0" y2="60" stroke="url(#og-gradient)" stroke-width="1.5" opacity="0.3"/>
+    <line x1="80" y1="15" x2="0" y2="60" stroke="url(#og-gradient)" stroke-width="1.5" opacity="0.3"/>
+    
+    <!-- Output beams -->
+    <line x1="0" y1="120" x2="-80" y2="180" stroke="url(#og-beam-gradient)" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    <line x1="0" y1="120" x2="0" y2="190" stroke="url(#og-beam-gradient)" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    <line x1="0" y1="120" x2="80" y2="180" stroke="url(#og-beam-gradient)" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    
+    <!-- Beam endpoint dots -->
+    <circle cx="-80" cy="180" r="6" fill="#f5a623" opacity="0.9"/>
+    <circle cx="0" cy="190" r="6" fill="#7c6fff" opacity="0.9"/>
+    <circle cx="80" cy="180" r="6" fill="#00d4aa" opacity="0.9"/>
+  </g>
+  
+  <!-- Title text -->
+  <text 
+    x="600" 
+    y="480" 
+    font-family="'Syne', sans-serif" 
+    font-weight="800" 
+    font-size="72" 
+    fill="url(#og-gradient)" 
+    text-anchor="middle"
+    letter-spacing="-2"
+  >
+    PromptForge
+  </text>
+  
+  <!-- Tagline -->
+  <text 
+    x="600" 
+    y="520" 
+    font-family="'JetBrains Mono', monospace" 
+    font-size="20" 
+    fill="#555770" 
+    text-anchor="middle"
+    letter-spacing="2"
+  >
+    AI PROMPT OPTIMIZER · MULTI-MODEL
+  </text>
+  
+  <!-- Decorative corner elements -->
+  <g opacity="0.3">
+    <rect x="40" y="40" width="60" height="2" fill="url(#og-gradient)"/>
+    <rect x="40" y="40" width="2" height="60" fill="url(#og-gradient)"/>
+    
+    <rect x="1100" y="40" width="60" height="2" fill="url(#og-gradient)"/>
+    <rect x="1158" y="40" width="2" height="60" fill="url(#og-gradient)"/>
+    
+    <rect x="40" y="590" width="60" height="2" fill="url(#og-gradient)"/>
+    <rect x="40" y="532" width="2" height="60" fill="url(#og-gradient)"/>
+    
+    <rect x="1100" y="590" width="60" height="2" fill="url(#og-gradient)"/>
+    <rect x="1158" y="532" width="2" height="60" fill="url(#og-gradient)"/>
+  </g>
+</svg>

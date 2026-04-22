@@ -1,6 +1,7 @@
 import { Sun, Moon, History } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useTheme } from '@/hooks/useTheme';
+import { Logo } from './Logo';
 
 interface HeaderProps {
   onToggleHistory: () => void;
@@ -21,14 +22,7 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
     <header className="py-10 flex items-start justify-between">
       <div>
         <div className="flex items-center gap-3 mb-2">
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-xl"
-            style={{
-              background: 'linear-gradient(135deg, #cc785c, #7c6fff)',
-            }}
-          >
-            ⟡
-          </div>
+          <Logo animated={true} />
           <h1 className="text-2xl font-extrabold tracking-tight">
             PromptForge
           </h1>
