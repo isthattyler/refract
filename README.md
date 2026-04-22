@@ -8,6 +8,7 @@ AI prompt optimizer for multiple LLM architectures. Generate 3 optimized version
 
 - **Dual Model Selection**: Choose which LLM you're optimizing for (Claude, Qwen, ChatGPT, etc.) and which OpenCode Go model generates the improvements
 - **3 Optimized Versions**: Each uses different prompt engineering techniques (role assignment, chain-of-thought, formatting, constraints)
+- **Flexible API Key Management**: Use server-side `.env` key OR bring your own key for session-only use (never persisted)
 - **Server-Side API**: Express backend proxy with AI SDK packages for secure, CORS-free API calls
 - **Dark/Light Mode**: Simple toggle between dark and light themes
 - **History Persistence**: IndexedDB storage with configurable limits
@@ -62,9 +63,9 @@ cd refract
 npm install
 ```
 
-### 2. Configure API Key
+### 2. Configure API Key (Optional for Self-Hosting)
 
-Create a `.env` file in the project root:
+For self-hosted instances, create a `.env` file in the project root:
 
 ```bash
 cp .env.example .env
@@ -80,6 +81,8 @@ PORT=3001
 # Client (development only)
 VITE_API_BASE_URL=http://localhost:3001
 ```
+
+**Note**: If no server-side API key is configured, users will be prompted to enter their own API key in the browser. The key is stored in memory only (never persisted) and is forgotten when the browser tab is closed.
 
 ### 3. Start Development Server
 
@@ -243,16 +246,31 @@ Deploy the entire project to a Node.js hosting provider:
 3. Update `VITE_API_BASE_URL` to point to production server URL
 4. Enable CORS on server for client domain
 
-## Troubleshooting
+## API Key Management
 
-### "API key not configured on server"
+### Self-Hosted Mode (Server-Side Key)
 
-**Cause**: Missing `OPENCODE_GO_API_KEY` in `.env`
+1. Set `OPENCODE_GO_API_KEY` in `.env` file
+2. Restart server
+3. Users see green checkmark (✓) in header — no manual key entry needed
+4. All requests use the server key automatically
 
-**Fix**: 
-1. Create `.env` in project root
-2. Add `OPENCODE_GO_API_KEY=your_key`
-3. Restart server
+### Personal Mode (Bring Your Own Key)
+
+If no server key is configured:
+
+1. API key modal appears on first visit
+2. Enter your OpenCode Go API key
+3. Key stored in memory only (never persisted to disk)
+4. Header shows green checkmark (✓) while key is active
+5. Click the checkmark to view/clear your key anytime
+6. Key is forgotten when you close the browser tab
+
+### Clearing Your Session Key
+
+- Click the green checkmark (✓) in the header
+- Click the trash icon in the modal
+- Or simply close the browser tab
 
 ### Server won't start
 

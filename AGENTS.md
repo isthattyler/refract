@@ -1,4 +1,4 @@
-# AGENTS.md - Development Guide for PromptForge
+# AGENTS.md - Development Guide for Refract
 
 ## Build Commands
 
@@ -98,18 +98,25 @@ import { persist } from 'zustand/middleware';
 
 interface AppState {
   selectedModel: string;
+  apiKey: string | null;  // Ephemeral - NEVER persisted
   setSelectedModel: (model: string) => void;
+  setApiKey: (key: string | null) => void;
 }
 
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       selectedModel: 'default',
+      apiKey: null,  // Session-only, cleared on close
       setSelectedModel: (model) => set({ selectedModel: model }),
+      setApiKey: (key) => set({ apiKey: key }),
     }),
     {
-      name: 'storage-key',
-      partialize: (state) => ({ selectedModel: state.selectedModel }),
+      name: 'refract-settings',
+      partialize: (state) => ({
+        selectedModel: state.selectedModel,
+        // apiKey is INTENTIONALLY excluded - never persisted to localStorage
+      }),
     }
   )
 );
@@ -155,36 +162,49 @@ export function usePromptGeneration() {
 import { Router, Request, Response } from 'express';
 import { generateText } from 'ai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { createAnthropic } from '@ai-sdk/anthropic';
 import { GenerateRequest, GenerateResponse } from '@shared/types';
 
 const router = Router();
 
-const provider = createOpenAICompatible({
-  name: 'opencode-go',
-  apiKey: process.env.OPENCODE_GO_API_KEY!,
-  baseURL: 'https://opencode.ai/zen/go/v1',
-});
-
-router.post('/generate', async (req: Request<{}, {}, GenerateRequest>, res: Response) => {
-  try {
-    const { originalPrompt, targetModel, optimizerModel } = req.body;
-    
-    const { text } = await generateText({
-      model: provider(optimizerModel),
-      system: buildSystemPrompt(targetModel),
-      messages: [{ role: 'user', content: originalPrompt }],
-      maxTokens: 2000,
+router.post('/generate', async (req: Request<{}, {}, GenerateRequest & { apiKey?: string }>, res: Response) => {
+  const { originalPrompt, targetModel, optimizerModel, apiKey } = req.body;
+  
+  // Priority: client-provided key > server env key
+  const key = apiKey || process.env.OPENCODE_GO_API_KEY;
+  
+  if (!key) {
+    return res.status(401).json({ 
+      error: 'API key required',
+      type: 'missing_key'
     });
-    
-    const result = JSON.parse(text) as GenerateResponse;
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to generate' });
   }
+  
+  // Create provider per-request with appropriate key
+  const isAnthropic = optimizerModel.startsWith('minimax-');
+  const provider = isAnthropic 
+    ? createAnthropic({ apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' })
+    : createOpenAICompatible({ name: 'opencode-go', apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' });
+  
+  const { text } = await generateText({
+    model: provider(optimizerModel),
+    system: buildSystemPrompt(targetModel),
+    messages: [{ role: 'user', content: originalPrompt }],
+    maxTokens: 2000,
+  });
+  
+  const result = JSON.parse(text) as GenerateResponse;
+  res.json(result);
 });
 
 export default router;
 ```
+
+**Key Points**:
+- Accept `apiKey` from client request body
+- Fall back to `process.env.OPENCODE_GO_API_KEY` if not provided
+- Return 401 with `type: 'missing_key'` if no key available
+- Create AI SDK provider per-request with the appropriate key
 
 ### Shared Types
 
@@ -216,7 +236,7 @@ import { GenerateResponse } from '@/types'; // Re-exported from shared
 ### IndexedDB Operations
 
 ```typescript
-// src/lib/db.ts
+// lib/db.ts
 import { openDB } from 'idb';
 
 export async function getDB() {

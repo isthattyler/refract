@@ -330,26 +330,30 @@ import { generateText } from 'ai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createAnthropic } from '@ai-sdk/anthropic';
 
-const openaiProvider = createOpenAICompatible({
-  name: 'opencode-go',
-  apiKey: process.env.OPENCODE_GO_API_KEY!,
-  baseURL: 'https://opencode.ai/zen/go/v1',
-});
-
-const anthropicProvider = createAnthropic({
-  apiKey: process.env.OPENCODE_GO_API_KEY!,
-  baseURL: 'https://opencode.ai/zen/go/v1',
-});
-
-// Auto-route based on model
-const isAnthropic = optimizerModel.startsWith('minimax-');
-const provider = isAnthropic ? anthropicProvider : openaiProvider;
-
-const { text } = await generateText({
-  model: provider(optimizerModel),
-  system: buildSystemPrompt(targetModel),
-  messages: [{ role: 'user', content: originalPrompt }],
-  maxTokens: 2000,
+router.post('/generate', async (req, res) => {
+  const { originalPrompt, targetModel, optimizerModel, apiKey } = req.body;
+  
+  // Priority: client-provided key > server env key
+  const key = apiKey || process.env.OPENCODE_GO_API_KEY;
+  
+  if (!key) {
+    return res.status(401).json({ error: 'API key required', type: 'missing_key' });
+  }
+  
+  // Auto-route based on model
+  const isAnthropic = optimizerModel.startsWith('minimax-');
+  const provider = isAnthropic 
+    ? createAnthropic({ apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' })
+    : createOpenAICompatible({ name: 'opencode-go', apiKey: key, baseURL: 'https://opencode.ai/zen/go/v1' });
+  
+  const { text } = await generateText({
+    model: provider(optimizerModel),
+    system: buildSystemPrompt(targetModel),
+    messages: [{ role: 'user', content: originalPrompt }],
+    maxTokens: 2000,
+  });
+  
+  res.json(JSON.parse(text));
 });
 ```
 
@@ -357,6 +361,10 @@ const { text } = await generateText({
 
 - **Development**: Vite proxy forwards `/api` → `localhost:3001`
 - **Production**: Same-origin requests (Express serves both)
+- **API Key Flow**:
+  - Client sends `apiKey` in request body (from ephemeral Zustand state)
+  - Server falls back to `process.env.OPENCODE_GO_API_KEY` if not provided
+  - No key = 401 response with `type: 'missing_key'` → triggers modal
 - **Error Handling**: Server returns structured errors, client classifies and displays
 
 ---
@@ -408,13 +416,21 @@ interface RefractDB extends DBSchema {
 
 | Error Type | Detection | UX Response |
 |------------|-----------|-------------|
-| Missing API Key (Server) | `OPENCODE_GO_API_KEY not configured` | ApiKeyModal |
+| Missing API Key | Server returns 401 with `type: 'missing_key'` | ApiKeyModal (blocking) |
 | 401 Unauthorized | Response status | ErrorBanner (red) |
 | 429 Rate Limited | Response status + header | ErrorBanner (orange) + retry countdown |
 | 5xx Server Error | Response status | ErrorBanner (red) + auto-retry (3x) |
 | Network Error | Fetch exception | ErrorBanner (blue) |
 | Parse Error | JSON.parse throws | ErrorBanner + raw response collapsible |
 | Timeout | AI SDK timeout | ErrorBanner + retry option |
+
+### API Key Modal States
+
+| State | Trigger | UI |
+|-------|---------|-----|
+| No key (user) | `!apiKey && !hasServerKey` | Input field + setup instructions |
+| User key active | `apiKey && !hasServerKey` | Masked key + show/hide toggle + clear button |
+| Server key active | `hasServerKey` | Read-only info message (green) |
 
 ---
 
