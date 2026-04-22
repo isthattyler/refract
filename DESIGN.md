@@ -4,6 +4,20 @@
 
 PromptForge is a web-based AI prompt optimization tool that generates 3 improved versions of any input prompt, tailored to specific LLM architectures.
 
+### Architecture
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────────┐
+│   React Client  │────▶│ Express Server  │────▶│  OpenCode Go API    │
+│   (Port 3000)   │     │   (Port 3001)   │     │  (opencode.ai)      │
+└─────────────────┘     └─────────────────┘     └─────────────────────┘
+```
+
+- **Client**: React 18 + TypeScript + Vite
+- **Server**: Express + Vercel AI SDK
+- **Communication**: REST API (`/api/generate`)
+- **Production**: Express serves static React files + API from single origin
+
 ---
 
 ## Design Philosophy
@@ -278,11 +292,13 @@ Validate prompt (not empty, under limit)
        ↓
 usePromptGeneration hook
        ↓
-OpenCodeGoProvider.stream() or .generate()
+POST /api/generate (Express server)
        ↓
-SSE Parser (if streaming)
+AI SDK (generateText with OpenCode Go)
        ↓
 JSON Extractor (clean markdown)
+       ↓
+Server returns JSON response
        ↓
 Zustand store update (setResults)
        ↓
@@ -293,31 +309,55 @@ History saved to IndexedDB
 
 ---
 
-## API Provider Contract
+## Server API Contract
 
-### IPromptProvider Interface
+### Express Routes
 
 ```typescript
-interface IPromptProvider {
-  readonly name: string;
-  generate(options: GenerateOptions): Promise<GenerateResponse>;
-  supportsStreaming(modelId: string): boolean;
-  stream?(
-    options: GenerateOptions,
-    onChunk: (chunk: string) => void,
-    signal?: AbortSignal
-  ): Promise<GenerateResponse>;
-}
+POST /api/generate
+Request: { originalPrompt: string; targetModel: TargetModelId; optimizerModel: OptimizerModelId }
+Response: { versions: OptimizedVersion[] }
+
+GET /api/health
+Response: { status: 'ok'; timestamp: string }
 ```
 
-### OpenCodeGoProvider Implementation
+### AI SDK Integration
 
-- **OpenAI-style endpoint** (`/v1/chat/completions`): Qwen, GLM, Kimi, MiMo
-- **Anthropic-style endpoint** (`/v1/messages`): MiniMax (no streaming fallback)
-- **Auto-routing**: Based on model ID prefix
-- **Streaming**: SSE with incremental JSON parsing
-- **Timeout**: 30 seconds
-- **Cancellation**: AbortController
+```typescript
+// server/src/routes/generate.ts
+import { generateText } from 'ai';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { createAnthropic } from '@ai-sdk/anthropic';
+
+const openaiProvider = createOpenAICompatible({
+  name: 'opencode-go',
+  apiKey: process.env.OPENCODE_GO_API_KEY!,
+  baseURL: 'https://opencode.ai/zen/go/v1',
+});
+
+const anthropicProvider = createAnthropic({
+  apiKey: process.env.OPENCODE_GO_API_KEY!,
+  baseURL: 'https://opencode.ai/zen/go/v1',
+});
+
+// Auto-route based on model
+const isAnthropic = optimizerModel.startsWith('minimax-');
+const provider = isAnthropic ? anthropicProvider : openaiProvider;
+
+const { text } = await generateText({
+  model: provider(optimizerModel),
+  system: buildSystemPrompt(targetModel),
+  messages: [{ role: 'user', content: originalPrompt }],
+  maxTokens: 2000,
+});
+```
+
+### Client Communication
+
+- **Development**: Vite proxy forwards `/api` → `localhost:3001`
+- **Production**: Same-origin requests (Express serves both)
+- **Error Handling**: Server returns structured errors, client classifies and displays
 
 ---
 
@@ -368,13 +408,13 @@ interface PromptForgeDB extends DBSchema {
 
 | Error Type | Detection | UX Response |
 |------------|-----------|-------------|
-| Missing API Key | `!VITE_OPENCODE_GO_API_KEY` | Blocking modal on mount |
+| Missing API Key (Server) | `OPENCODE_GO_API_KEY not configured` | ApiKeyModal |
 | 401 Unauthorized | Response status | ErrorBanner (red) |
 | 429 Rate Limited | Response status + header | ErrorBanner (orange) + retry countdown |
 | 5xx Server Error | Response status | ErrorBanner (red) + auto-retry (3x) |
 | Network Error | Fetch exception | ErrorBanner (blue) |
 | Parse Error | JSON.parse throws | ErrorBanner + raw response collapsible |
-| Timeout | 30s no data | ErrorBanner + raw accumulated text |
+| Timeout | AI SDK timeout | ErrorBanner + retry option |
 
 ---
 

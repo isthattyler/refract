@@ -1,10 +1,9 @@
 import { useCallback, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { GenerateOptions, GenerateResponse, ApiError } from '@/types';
-import { OpenCodeGoProvider } from '@/api/providers/opencode-go';
+import { GenerateResponse, ApiError } from '@/types';
 import { useAppStore } from '@/stores/app-store';
 
-const provider = new OpenCodeGoProvider();
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 function classifyError(error: unknown): ApiError {
   if (error instanceof Error) {
@@ -15,7 +14,11 @@ function classifyError(error: unknown): ApiError {
     }
     
     if (message.includes('401') || message.includes('unauthorized') || message.includes('api key')) {
-      return { type: 'unauthorized', message: 'Invalid API key. Please check your configuration.' };
+      return { type: 'unauthorized', message: 'Invalid API key. Please check server configuration.' };
+    }
+    
+    if (message.includes('OPENCODE_GO_API_KEY not configured')) {
+      return { type: 'missing_key', message: 'API key not configured on server. Please set OPENCODE_GO_API_KEY in .env file.' };
     }
     
     if (message.includes('429')) {
@@ -29,7 +32,7 @@ function classifyError(error: unknown): ApiError {
       return { type: 'server_error', message: 'Server error. Please try again later.' };
     }
     
-    if (message.includes('network') || message.includes('fetch')) {
+    if (message.includes('network') || message.includes('fetch') || message.includes('failed')) {
       return { type: 'network_error', message: 'Network error. Please check your connection.' };
     }
     
@@ -70,31 +73,26 @@ export function usePromptGeneration() {
   }, []);
 
   const mutation = useMutation({
-    mutationFn: async (options: GenerateOptions): Promise<GenerateResponse> => {
-      // Cancel any existing request
+    mutationFn: async (options: { originalPrompt: string; targetModel: string; optimizerModel: string }): Promise<GenerateResponse> => {
       cancelGeneration();
-      
-      // Create new abort controller
       abortControllerRef.current = new AbortController();
-      
-      const supportsStreaming = provider.supportsStreaming(options.optimizerModel);
-      
-      if (supportsStreaming) {
-        let accumulatedChunks = '';
-        
-        const result = await provider.stream(
-          options,
-          (chunk) => {
-            accumulatedChunks += chunk;
-          },
-          abortControllerRef.current.signal
-        );
-        
-        return result;
-      } else {
-        // Fall back to non-streaming for models that don't support it well
-        return await provider.generate(options);
+
+      const response = await fetch(`${API_BASE_URL}/api/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(options),
+        signal: abortControllerRef.current.signal,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => 'Unknown error');
+        throw new Error(`API error ${response.status}: ${errorText}`);
       }
+
+      const data = await response.json();
+      return data;
     },
     onSuccess: (data, variables) => {
       setResults(variables.originalPrompt, data.versions);
@@ -120,19 +118,9 @@ export function usePromptGeneration() {
     },
   });
 
-  const generate = useCallback((options: Omit<GenerateOptions, 'apiKey'>) => {
-    const apiKey = import.meta.env.VITE_OPENCODE_GO_API_KEY;
-    
-    if (!apiKey) {
-      mutation.mutateAsync({
-        ...options,
-        apiKey: '',
-      }).catch(() => {});
-      return;
-    }
-    
+  const generate = useCallback((options: { originalPrompt: string; targetModel: string; optimizerModel: string }) => {
     setIsGenerating(true);
-    mutation.mutate({ ...options, apiKey });
+    mutation.mutate(options);
   }, [mutation, setIsGenerating]);
 
   return {

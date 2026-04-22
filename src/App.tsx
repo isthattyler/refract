@@ -16,8 +16,6 @@ import { Sparkles } from 'lucide-react';
 
 export default function App() {
   const [prompt, setPrompt] = useState('');
-  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
-  
   const {
     selectedTargetModel,
     selectedOptimizerModel,
@@ -38,13 +36,7 @@ export default function App() {
   const targetModel = TARGET_MODELS.find((m) => m.id === selectedTargetModel);
   const optimizerModel = OPTIMIZER_MODELS.find((m) => m.id === selectedOptimizerModel);
 
-  // Check for API key on mount
-  useEffect(() => {
-    const apiKey = import.meta.env.VITE_OPENCODE_GO_API_KEY;
-    if (!apiKey) {
-      setShowApiKeyModal(true);
-    }
-  }, []);
+
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -99,8 +91,7 @@ export default function App() {
     }
   }, []);
 
-  const hasApiKey = !!import.meta.env.VITE_OPENCODE_GO_API_KEY;
-  const canGenerate = prompt.trim() && prompt.length <= MAX_PROMPT_LENGTH && !isGenerating && hasApiKey;
+  const canGenerate = prompt.trim() && prompt.length <= MAX_PROMPT_LENGTH && !isGenerating;
 
   return (
     <div className="min-h-screen bg-bg-primary text-text-primary font-sans relative">
@@ -121,10 +112,7 @@ export default function App() {
           />
         )}
 
-        {/* API Key Modal */}
-        {showApiKeyModal && (
-          <ApiKeyModal onClose={() => setShowApiKeyModal(false)} />
-        )}
+
 
         {/* Input Section */}
         <div className="bg-bg-card border border-border-subtle rounded-2xl p-7 mb-7">
@@ -176,7 +164,11 @@ export default function App() {
           </button>
 
           {/* Error Banner */}
-          {error && (
+          {error && error.type === 'missing_key' && (
+            <ApiKeyModal onClose={resetError} />
+          )}
+          
+          {error && error.type !== 'missing_key' && (
             <ErrorBanner error={error} onDismiss={resetError} />
           )}
         </div>

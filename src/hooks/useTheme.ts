@@ -10,20 +10,5 @@ export function useTheme() {
     applyTheme(theme);
   }, [theme]);
 
-  useEffect(() => {
-    const handleSystemChange = () => {
-      if (useAppStore.getState().theme === 'system') {
-        applyTheme('system');
-      }
-    };
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    mediaQuery.addEventListener('change', handleSystemChange);
-
-    return () => {
-      mediaQuery.removeEventListener('change', handleSystemChange);
-    };
-  }, []);
-
   return { theme, setTheme };
 }

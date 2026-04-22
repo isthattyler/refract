@@ -111,4 +111,4 @@ export interface ApiError {
 }
 
 // Theme
-export type Theme = 'dark' | 'light' | 'system';
+export type Theme = 'dark' | 'light';

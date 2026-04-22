@@ -3,19 +3,23 @@
 ## Build Commands
 
 ```bash
-# Development
-npm run dev          # Start Vite dev server (port 3000)
+# Development (concurrent client + server)
+npm run dev              # Starts both servers (client:3000, server:3001)
+npm run dev:client       # Vite dev server only
+npm run dev:server       # Express server only
 
 # Production
-npm run build        # TypeScript compile + Vite build
-npm run preview      # Preview production build
+npm run build            # Builds client (dist/) + server (server/dist/)
+npm run build:client     # Client only
+npm run build:server     # Server only
+npm start                # Run production server (Express serves everything)
 
 # Testing
-npm test             # Run Vitest tests
-npm run test:ui      # Vitest with UI
+npm test                 # Run Vitest tests
+npm run test:ui          # Vitest with UI
 
 # Linting
-npm run lint         # ESLint check
+npm run lint             # ESLint check
 ```
 
 ## Project Conventions
@@ -25,21 +29,31 @@ npm run lint         # ESLint check
 - **Components**: PascalCase (e.g., `PromptCard.tsx`)
 - **Hooks**: camelCase with `use` prefix (e.g., `usePromptGeneration.ts`)
 - **Utilities**: camelCase (e.g., `system-prompt-builder.ts`)
-- **Types**: PascalCase in `types/index.ts`
+- **Types**: PascalCase in `shared/types.ts` and `src/types/index.ts`
 - **Constants**: UPPER_CASE in `lib/constants.ts`
 - **Tests**: Same name as source with `.test` suffix (e.g., `utils.test.ts`)
+- **Server routes**: camelCase (e.g., `generate.ts`)
 
 ### Directory Structure
 
 ```
-src/
-├── api/              # API layer (providers, parsers)
-├── components/       # React components (organized by feature)
-├── hooks/            # Custom React hooks
-├── lib/              # Utilities, constants, DB setup
-├── stores/           # Zustand state stores
-├── types/            # TypeScript type definitions
-└── main.tsx          # App entry point
+prompt-forge/
+├── src/                    # Client React app
+│   ├── components/         # React components (organized by feature)
+│   ├── hooks/              # Custom React hooks
+│   ├── lib/                # Utilities, constants, DB, theme
+│   ├── stores/             # Zustand state stores
+│   ├── types/              # TypeScript type definitions
+│   └── main.tsx            # App entry point
+├── server/                 # Express backend
+│   ├── src/
+│   │   ├── routes/         # API route handlers
+│   │   ├── lib/            # Server utilities (shared logic)
+│   │   └── index.ts        # Express entry point
+│   └── tsconfig.json
+├── shared/                 # Shared types between client & server
+│   └── types.ts
+└── package.json
 ```
 
 ### Component Structure
@@ -78,7 +92,7 @@ export function ComponentName({ value, onChange }: Props) {
 #### Zustand Store (Global State)
 
 ```typescript
-// stores/app-store.ts
+// src/stores/app-store.ts
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -110,12 +124,18 @@ const setSelectedModel = useAppStore((state) => state.setSelectedModel);
 #### TanStack Query (Server State)
 
 ```typescript
-// hooks/usePromptGeneration.ts
+// src/hooks/usePromptGeneration.ts
 import { useMutation } from '@tanstack/react-query';
 
 export function usePromptGeneration() {
   const mutation = useMutation({
-    mutationFn: async (options) => { /* API call */ },
+    mutationFn: async (options) => {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        body: JSON.stringify(options),
+      });
+      return response.json();
+    },
     onSuccess: (data) => { /* Handle success */ },
     onError: (error) => { /* Handle error */ },
   });
@@ -128,47 +148,75 @@ export function usePromptGeneration() {
 }
 ```
 
-### API Provider Pattern
-
-All API providers implement `IPromptProvider`:
+### Server Route Pattern
 
 ```typescript
-// api/providers/interface.ts
-export interface IPromptProvider {
-  readonly name: string;
-  generate(options: GenerateOptions): Promise<GenerateResponse>;
-  supportsStreaming(modelId: string): boolean;
-  stream?(options: GenerateOptions, onChunk: (chunk: string) => void): Promise<GenerateResponse>;
+// server/src/routes/generate.ts
+import { Router, Request, Response } from 'express';
+import { generateText } from 'ai';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { GenerateRequest, GenerateResponse } from '@shared/types';
+
+const router = Router();
+
+const provider = createOpenAICompatible({
+  name: 'opencode-go',
+  apiKey: process.env.OPENCODE_GO_API_KEY!,
+  baseURL: 'https://opencode.ai/zen/go/v1',
+});
+
+router.post('/generate', async (req: Request<{}, {}, GenerateRequest>, res: Response) => {
+  try {
+    const { originalPrompt, targetModel, optimizerModel } = req.body;
+    
+    const { text } = await generateText({
+      model: provider(optimizerModel),
+      system: buildSystemPrompt(targetModel),
+      messages: [{ role: 'user', content: originalPrompt }],
+      maxTokens: 2000,
+    });
+    
+    const result = JSON.parse(text) as GenerateResponse;
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to generate' });
+  }
+});
+
+export default router;
+```
+
+### Shared Types
+
+Types used by both client and server live in `shared/types.ts`:
+
+```typescript
+// shared/types.ts
+export interface GenerateRequest {
+  originalPrompt: string;
+  targetModel: TargetModelId;
+  optimizerModel: OptimizerModelId;
+}
+
+export interface GenerateResponse {
+  versions: OptimizedVersion[];
 }
 ```
 
-**Adding a new provider**:
-
-1. Create new file: `api/providers/new-provider.ts`
-2. Implement interface
-3. Export and use in hooks
-
+**Import in server**:
 ```typescript
-// api/providers/new-provider.ts
-import { IPromptProvider } from './interface';
+import { GenerateRequest } from '@shared/types';
+```
 
-export class NewProvider implements IPromptProvider {
-  readonly name = 'New Provider';
-
-  async generate(options: GenerateOptions): Promise<GenerateResponse> {
-    // Implementation
-  }
-
-  supportsStreaming(modelId: string): boolean {
-    return true;
-  }
-}
+**Import in client**:
+```typescript
+import { GenerateResponse } from '@/types'; // Re-exported from shared
 ```
 
 ### IndexedDB Operations
 
 ```typescript
-// lib/db.ts
+// src/lib/db.ts
 import { openDB } from 'idb';
 
 export async function getDB() {
@@ -244,52 +292,30 @@ it('generates prompts successfully', async () => {
 });
 ```
 
-### Component Tests
-
-Test UI components with React Testing Library:
-
-```typescript
-// tests/components/PromptCard.test.tsx
-import { render, screen } from '@testing-library/react';
-import { PromptCard } from '@/components/results/PromptCard';
-
-it('renders prompt card with version number', () => {
-  render(
-    <PromptCard
-      version={mockVersion}
-      index={0}
-      copied={false}
-      onCopy={() => {}}
-    />
-  );
-  
-  expect(screen.getByText('V1')).toBeInTheDocument();
-});
-```
-
 ## Adding New Features
 
 ### 1. New Target Model
 
 **Files to modify**:
-- `types/index.ts`: Add to `TargetModelId` type
-- `lib/constants.ts`: Add to `TARGET_MODELS` array
-- `lib/system-prompt-builder.ts`: Add model guide in `MODEL_GUIDES`
+- `shared/types.ts`: Add to `TargetModelId` type
+- `src/lib/constants.ts`: Add to `TARGET_MODELS` array
+- `server/src/lib/system-prompt-builder.ts`: Add model guide
+- `src/lib/system-prompt-builder.ts`: Add model guide (if not shared)
 
 ### 2. New Optimizer Model
 
 **Files to modify**:
-- `types/index.ts`: Add to `OptimizerModelId` type
-- `lib/constants.ts`: Add to `OPTIMIZER_MODELS` array
-- `api/providers/opencode-go.ts`: Update endpoint routing if needed
+- `shared/types.ts`: Add to `OptimizerModelId` type
+- `src/lib/constants.ts`: Add to `OPTIMIZER_MODELS` array
+- `server/src/routes/generate.ts`: Update provider routing if needed
 
-### 3. New Prompt Engineering Technique
+### 3. New API Endpoint
 
-**Files to modify**:
-- `types/index.ts`: Add to `TechniqueId` type
-- `lib/constants.ts`: Add to `TECHNIQUES` array
-- `lib/system-prompt-builder.ts`: Update technique guide in system prompt
-- `lib/constants.ts`: Update `TECHNIQUE_ASSIGNMENTS` if needed
+**Steps**:
+1. Create `server/src/routes/new-endpoint.ts`
+2. Define route handler with Express Router
+3. Import and use in `server/src/index.ts`
+4. Update client hook to call new endpoint
 
 ### 4. New UI Component
 
@@ -327,15 +353,20 @@ it('renders prompt card with version number', () => {
 
 ### Common Issues
 
+**Server won't start**:
+- Check port 3001 is not in use
+- Verify `.env` exists with `OPENCODE_GO_API_KEY`
+- Run `npm run dev:server` to see server errors
+
+**Client can't connect**:
+- In dev: Vite proxy should forward `/api` to `localhost:3001`
+- Check browser console for network errors
+- Verify server is running: `curl http://localhost:3001/api/health`
+
 **Component not re-rendering**:
 - Check if state is being updated immutably
 - Verify Zustand store updates are triggering re-renders
 - Use React DevTools to inspect component tree
-
-**API calls failing silently**:
-- Check browser console for network errors
-- Verify API key in `.env` file
-- Inspect TanStack Query cache in React DevTools
 
 **IndexedDB errors**:
 - Open DevTools → Application → IndexedDB to inspect data
@@ -344,14 +375,50 @@ it('renders prompt card with version number', () => {
 
 ### Logging
 
-Use console logging sparingly:
-
+**Server**:
 ```typescript
-// Development only
+console.log('Generate request:', req.body);
+console.error('Generate error:', error);
+```
+
+**Client** (development only):
+```typescript
 if (import.meta.env.DEV) {
   console.log('Debug info:', data);
 }
 ```
+
+## Deployment
+
+### Environment Variables (Production)
+
+```env
+OPENCODE_GO_API_KEY=production_key
+PORT=80  # or 443 with HTTPS
+NODE_ENV=production
+```
+
+### Build Process
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Build both client and server
+npm run build
+
+# 3. Start production server
+npm start
+```
+
+### Production Checklist
+
+- [ ] `OPENCODE_GO_API_KEY` set in environment
+- [ ] `NODE_ENV=production`
+- [ ] Build succeeds: `npm run build`
+- [ ] Server starts: `npm start`
+- [ ] Health check passes: `curl http://localhost/api/health`
+- [ ] CORS disabled for production (default in `server/src/index.ts`)
 
 ## Performance Optimization
 
@@ -366,41 +433,39 @@ if (import.meta.env.DEV) {
 1. **Memoization**: `useMemo`, `useCallback` for expensive computations
 2. **Virtualization**: For long lists (future: `react-window`)
 3. **Code splitting**: For large routes (future: `React.lazy`)
-4. **Debouncing**: For input handlers (future: `lodash.debounce`)
+4. **Server caching**: Cache AI responses (future: Redis)
 
-## Deployment
+## AI SDK Integration
 
-### Environment Variables
+### Provider Selection
 
-Required for production build:
-
-```env
-VITE_OPENCODE_GO_API_KEY=production_key
+```typescript
+// server/src/routes/generate.ts
+const isAnthropic = optimizerModel.startsWith('minimax-');
+const provider = isAnthropic 
+  ? createAnthropic({ apiKey, baseURL })
+  : createOpenAICompatible({ apiKey, baseURL });
 ```
 
-**Security note**: For public deployments, use a backend proxy instead of embedding API keys in client code.
+### Streaming (Future)
 
-### Build Output
+```typescript
+import { streamText } from 'ai';
 
-```bash
-npm run build
-# Output: dist/
+const result = streamText({
+  model: provider(optimizerModel),
+  messages: [...],
+});
+
+for await (const chunk of result.textStream) {
+  // Send to client via SSE
+}
 ```
-
-Deploy `dist/` contents to static hosting (Vercel, Netlify, Cloudflare Pages).
-
-### Post-Deployment Checklist
-
-- [ ] API key configured
-- [ ] Error tracking enabled (future: Sentry)
-- [ ] Analytics configured (future: Plausible)
-- [ ] CSP headers set
-- [ ] HTTPS enforced
 
 ## Support
 
 For issues or questions:
 1. Check existing GitHub issues
 2. Review DESIGN.md for architecture details
-3. Inspect browser console for errors
+3. Inspect browser/server console for errors
 4. Test with different models/endpoints

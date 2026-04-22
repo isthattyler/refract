@@ -12,13 +12,10 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
   const showHistory = useAppStore((state) => state.showHistory);
 
   const toggleTheme = () => {
-    const themes: ('dark' | 'light' | 'system')[] = ['dark', 'light', 'system'];
-    const currentIndex = themes.indexOf(theme);
-    const nextTheme = themes[(currentIndex + 1) % themes.length];
-    setTheme(nextTheme);
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
-  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Sun;
+  const ThemeIcon = theme === 'dark' ? Moon : Sun;
 
   return (
     <header className="py-10 flex items-start justify-between">

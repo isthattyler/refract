@@ -1,4 +1,4 @@
-export type Theme = 'dark' | 'light' | 'system';
+export type Theme = 'dark' | 'light';
 
 const CSS_VARIABLES = {
   dark: {
@@ -104,42 +104,30 @@ export function adjustColorForTheme(hex: string, theme: 'dark' | 'light'): strin
 export function applyTheme(theme: Theme): void {
   const html = document.documentElement;
   const root = html.style;
-  
-  let effectiveTheme: 'dark' | 'light';
-  
-  if (theme === 'system') {
-    effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  } else {
-    effectiveTheme = theme;
-  }
 
   // Set data attribute for CSS selectors
-  html.setAttribute('data-theme', effectiveTheme);
+  html.setAttribute('data-theme', theme);
 
   // Apply CSS variables
-  const variables = CSS_VARIABLES[effectiveTheme];
+  const variables = CSS_VARIABLES[theme as 'dark' | 'light'];
   for (const [key, value] of Object.entries(variables)) {
-    root.setProperty(key, value);
+    root.setProperty(key, String(value));
   }
 
   // Adjust model colors
   const modelColors = {
-    '--color-qwen': adjustColorForTheme('#00d4aa', effectiveTheme),
-    '--color-claude': adjustColorForTheme('#cc785c', effectiveTheme),
-    '--color-chatgpt': adjustColorForTheme('#74aa9c', effectiveTheme),
-    '--color-kimi': adjustColorForTheme('#7c6fff', effectiveTheme),
-    '--color-glm': adjustColorForTheme('#f5a623', effectiveTheme),
-    '--color-gemini': adjustColorForTheme('#4285f4', effectiveTheme),
-    '--color-gemma': adjustColorForTheme('#34a853', effectiveTheme),
-    '--color-deepseek': adjustColorForTheme('#e8445a', effectiveTheme),
-    '--color-generic': adjustColorForTheme('#a0a0c0', effectiveTheme),
+    '--color-qwen': adjustColorForTheme('#00d4aa', theme),
+    '--color-claude': adjustColorForTheme('#cc785c', theme),
+    '--color-chatgpt': adjustColorForTheme('#74aa9c', theme),
+    '--color-kimi': adjustColorForTheme('#7c6fff', theme),
+    '--color-glm': adjustColorForTheme('#f5a623', theme),
+    '--color-gemini': adjustColorForTheme('#4285f4', theme),
+    '--color-gemma': adjustColorForTheme('#34a853', theme),
+    '--color-deepseek': adjustColorForTheme('#e8445a', theme),
+    '--color-generic': adjustColorForTheme('#a0a0c0', theme),
   };
 
   for (const [key, value] of Object.entries(modelColors)) {
     root.setProperty(key, value);
   }
-}
-
-export function getSystemTheme(): 'dark' | 'light' {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }

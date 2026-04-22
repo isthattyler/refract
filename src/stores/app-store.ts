@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware';
 import { TargetModelId, OptimizerModelId, OptimizedVersion, UsageState, Theme } from '@/types';
 import { DEFAULT_HISTORY_LIMIT } from '@/lib/constants';
 
+// Default to dark theme
+const DEFAULT_THEME: Theme = 'dark';
+
 interface AppState {
   // Selection state
   selectedTargetModel: TargetModelId;
@@ -57,7 +60,7 @@ export const useAppStore = create<AppState>()(
       activeTab: 'compare',
       copiedIndex: null,
       showHistory: false,
-      theme: 'system',
+      theme: DEFAULT_THEME,
       historyLimit: DEFAULT_HISTORY_LIMIT,
       
       // Actions
@@ -98,6 +101,6 @@ export const useAppStore = create<AppState>()(
         theme: state.theme,
         historyLimit: state.historyLimit,
       }),
-    }
+    },
   )
 );

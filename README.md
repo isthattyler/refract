@@ -8,21 +8,44 @@ AI prompt optimizer for multiple LLM architectures. Generate 3 optimized version
 
 - **Dual Model Selection**: Choose which LLM you're optimizing for (Claude, Qwen, ChatGPT, etc.) and which OpenCode Go model generates the improvements
 - **3 Optimized Versions**: Each uses different prompt engineering techniques (role assignment, chain-of-thought, formatting, constraints)
-- **Streaming Responses**: See results as they're generated (where supported)
-- **Dark/Light Mode**: Auto-adjusting theme with system preference support
+- **Server-Side API**: Express backend proxy with AI SDK packages for secure, CORS-free API calls
+- **Dark/Light Mode**: Simple toggle between dark and light themes
 - **History Persistence**: IndexedDB storage with configurable limits
 - **Export/Import**: Download history as JSON, restore previous sessions
 - **Keyboard Shortcuts**: `Cmd/Ctrl+Enter` to generate, `Esc` to cancel
 
+## Architecture
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────────┐
+│   React Client  │────▶│ Express Server  │────▶│  OpenCode Go API    │
+│   (Port 3000)   │     │   (Port 3001)   │     │  (opencode.ai)      │
+└─────────────────┘     └─────────────────┘     └─────────────────────┘
+        │                       │
+        │  /api/generate        │  /v1/chat/completions
+        │  (proxied in dev)     │  (AI SDK packages)
+        │                       │
+        └───────────────────────┘
+          In production: Express serves
+          static React files + API
+```
+
 ## Tech Stack
 
+### Client
 - **Framework**: React 18 + TypeScript
 - **Build**: Vite
 - **Styling**: Tailwind CSS + CSS Variables
 - **State**: Zustand
 - **Data Fetching**: TanStack Query v5
-- **Database**: IndexedDB (via `idb`)
-- **UI**: Radix UI primitives
+
+### Server
+- **Runtime**: Node.js with Express
+- **AI Integration**: Vercel AI SDK (`ai`, `@ai-sdk/openai-compatible`, `@ai-sdk/anthropic`)
+- **CORS**: Enabled for development
+
+### Database
+- **Storage**: IndexedDB (via `idb`)
 
 ## Prerequisites
 
@@ -50,7 +73,12 @@ cp .env.example .env
 Edit `.env` and add your OpenCode Go API key:
 
 ```env
-VITE_OPENCODE_GO_API_KEY=your_api_key_here
+# Server
+OPENCODE_GO_API_KEY=your_api_key_here
+PORT=3001
+
+# Client (development only)
+VITE_API_BASE_URL=http://localhost:3001
 ```
 
 ### 3. Start Development Server
@@ -58,6 +86,8 @@ VITE_OPENCODE_GO_API_KEY=your_api_key_here
 ```bash
 npm run dev
 ```
+
+This starts **both** the Express server (port 3001) and Vite dev server (port 3000) concurrently.
 
 The app will open at `http://localhost:3000`
 
@@ -67,7 +97,17 @@ The app will open at `http://localhost:3000`
 npm run build
 ```
 
-Output will be in the `dist/` directory.
+This builds:
+- Client: `dist/` (static React files)
+- Server: `server/dist/` (compiled Express app)
+
+### 5. Run Production Server
+
+```bash
+npm start
+```
+
+In production mode, Express serves both the API and static React files from a single server.
 
 ## Usage
 
@@ -109,22 +149,39 @@ Output will be in the `dist/` directory.
 
 ```
 prompt-forge/
-├── src/
-│   ├── api/              # API providers, parsers
-│   ├── components/       # React components
-│   ├── hooks/            # Custom React hooks
-│   ├── lib/              # Utilities, constants, DB
-│   ├── stores/           # Zustand state
-│   ├── types/            # TypeScript types
-│   └── main.tsx          # Entry point
-├── public/               # Static assets
-├── tests/                # Test files
-├── DESIGN.md             # Design system documentation
-├── AGENTS.md             # Agent development guide
+├── src/                    # Client React app
+│   ├── api/                # API client (removed, now uses /api directly)
+│   ├── components/         # React components
+│   ├── hooks/              # Custom React hooks
+│   ├── lib/                # Utilities, constants, DB, theme
+│   ├── stores/             # Zustand state
+│   ├── types/              # TypeScript types
+│   └── main.tsx            # Entry point
+├── server/                 # Express backend
+│   ├── src/
+│   │   ├── routes/         # API route handlers
+│   │   ├── lib/            # Server utilities
+│   │   └── index.ts        # Express entry point
+│   └── tsconfig.json
+├── shared/                 # Shared types between client & server
+│   └── types.ts
+├── public/                 # Static assets
+├── tests/                  # Test files
+├── DESIGN.md               # Design system documentation
+├── AGENTS.md               # Agent development guide
+├── README.md               # This file
 └── package.json
 ```
 
 ## Configuration
+
+### Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OPENCODE_GO_API_KEY` | OpenCode Go API key (required) | - |
+| `PORT` | Server port | `3001` |
+| `VITE_API_BASE_URL` | Client API base URL (dev only) | `http://localhost:3001` |
 
 ### History Limit
 
@@ -134,22 +191,85 @@ To change, modify the `historyLimit` in settings (via UI or directly in IndexedD
 
 ### Theme
 
-- **System** (default): Follows OS preference
-- **Dark**: Always dark mode
-- **Light**: Always light mode
+- **Dark** (default): Cyber-minimalist dark theme
+- **Light**: High-contrast light theme
 
 Toggle via sun/moon icon in header.
 
+## Development
+
+### Run Client Only
+
+```bash
+npm run dev:client
+```
+
+### Run Server Only
+
+```bash
+npm run dev:server
+```
+
+### Run Tests
+
+```bash
+npm test
+```
+
+### Run Linter
+
+```bash
+npm run lint
+```
+
+## Deployment
+
+### Option A: Single Server (Recommended)
+
+Deploy the entire project to a Node.js hosting provider:
+
+1. **Render / Railway / VPS**:
+   ```bash
+   npm run build
+   npm start
+   ```
+2. Set `OPENCODE_GO_API_KEY` environment variable
+3. The server serves both API and static files
+
+### Option B: Separate Deployments
+
+1. **Client**: Deploy `dist/` to Vercel, Netlify, or S3
+2. **Server**: Deploy `server/dist/` to Render, Railway, or VPS
+3. Update `VITE_API_BASE_URL` to point to production server URL
+4. Enable CORS on server for client domain
+
 ## Troubleshooting
 
-### "API Key Required" Modal
+### "API key not configured on server"
 
-**Cause**: Missing or invalid `.env` file
+**Cause**: Missing `OPENCODE_GO_API_KEY` in `.env`
 
 **Fix**: 
 1. Create `.env` in project root
-2. Add `VITE_OPENCODE_GO_API_KEY=your_key`
-3. Restart dev server
+2. Add `OPENCODE_GO_API_KEY=your_key`
+3. Restart server
+
+### Server won't start
+
+**Check**:
+- Port 3001 is not in use
+- `.env` file exists with valid API key
+- All dependencies installed: `npm install`
+
+### Client can't connect to server
+
+**Development**:
+- Ensure `npm run dev` is running (both processes)
+- Check Vite proxy in `vite.config.ts`
+
+**Production**:
+- Verify `NODE_ENV=production`
+- Check Express serves `dist/` correctly
 
 ### Rate Limit Errors
 
@@ -159,21 +279,6 @@ OpenCode Go has usage limits:
 - $60 per month
 
 **Fix**: Wait for limit to reset or upgrade your plan.
-
-### Streaming Not Working
-
-Some models (MiniMax) fall back to full-response loading due to endpoint differences.
-
-**Fix**: None needed—automatic fallback is built-in.
-
-### History Not Saving
-
-**Cause**: IndexedDB quota exceeded
-
-**Fix**: 
-1. Open history panel
-2. Click "clear all" or delete old entries
-3. Refresh page
 
 ## API Reference
 
@@ -220,5 +325,6 @@ MIT License - see LICENSE file for details.
 
 - Original design inspired by prompt-optimizer.jsx
 - OpenCode Go for API infrastructure
+- Vercel AI SDK for seamless LLM integration
 - Radix UI for accessible primitives
 - TanStack for React Query
