@@ -19,7 +19,7 @@ export function Logo({ size = 'md', animated = true }: LogoProps) {
   return (
     <div
       className={`${sizeClasses[size]} relative ${generatingClass}`}
-      aria-label="PromptForge"
+      aria-label="Refract"
     >
       <svg
         viewBox="0 0 48 48"

@@ -1,8 +1,8 @@
-# PromptForge v2
+# Refract v2
 
 AI prompt optimizer for multiple LLM architectures. Generate 3 optimized versions of any prompt, tailored to specific model strengths.
 
-![PromptForge](./public/og-image.png)
+![Refract](./public/og-image.svg)
 
 ## Features
 
@@ -58,7 +58,7 @@ AI prompt optimizer for multiple LLM architectures. Generate 3 optimized version
 ### 1. Clone and Install
 
 ```bash
-cd prompt-forge
+cd refract
 npm install
 ```
 
@@ -148,7 +148,7 @@ In production mode, Express serves both the API and static React files from a si
 ## Project Structure
 
 ```
-prompt-forge/
+refract/
 ├── src/                    # Client React app
 │   ├── api/                # API client (removed, now uses /api directly)
 │   ├── components/         # React components

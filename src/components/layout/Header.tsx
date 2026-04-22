@@ -24,7 +24,7 @@ export function Header({ onToggleHistory, historyCount }: HeaderProps) {
         <div className="flex items-center gap-3 mb-2">
           <Logo animated={true} />
           <h1 className="text-2xl font-extrabold tracking-tight">
-            PromptForge
+            Refract
           </h1>
         </div>
         <p className="text-xs text-text-muted font-mono">

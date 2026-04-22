@@ -1,7 +1,7 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { HistoryEntry } from '@/types';
 
-interface PromptForgeDB extends DBSchema {
+interface RefractDB extends DBSchema {
   history: {
     key: number;
     value: HistoryEntry;
@@ -13,14 +13,14 @@ interface PromptForgeDB extends DBSchema {
   };
 }
 
-let dbInstance: IDBPDatabase<PromptForgeDB> | null = null;
+let dbInstance: IDBPDatabase<RefractDB> | null = null;
 
-export async function getDB(): Promise<IDBPDatabase<PromptForgeDB>> {
+export async function getDB(): Promise<IDBPDatabase<RefractDB>> {
   if (dbInstance) {
     return dbInstance;
   }
 
-  dbInstance = await openDB<PromptForgeDB>('prompt-forge-db', 1, {
+  dbInstance = await openDB<RefractDB>('refract-db', 1, {
     upgrade(db) {
       // History store
       const historyStore = db.createObjectStore('history', {

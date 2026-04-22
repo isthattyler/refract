@@ -94,7 +94,7 @@ export const useAppStore = create<AppState>()(
       clearResults: () => set({ originalPrompt: null, results: null }),
     }),
     {
-      name: 'prompt-forge-settings',
+      name: 'refract-settings',
       partialize: (state) => ({
         selectedTargetModel: state.selectedTargetModel,
         selectedOptimizerModel: state.selectedOptimizerModel,

@@ -363,10 +363,10 @@ const { text } = await generateText({
 
 ## IndexedDB Schema
 
-### Database: `prompt-forge-db` (v1)
+### Database: `refract-db` (v1)
 
 ```typescript
-interface PromptForgeDB extends DBSchema {
+interface RefractDB extends DBSchema {
   history: {
     key: number;  // autoIncrement
     value: HistoryEntry;

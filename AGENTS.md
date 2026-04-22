@@ -37,7 +37,7 @@ npm run lint             # ESLint check
 ### Directory Structure
 
 ```
-prompt-forge/
+refract/
 ├── src/                    # Client React app
 │   ├── components/         # React components (organized by feature)
 │   ├── hooks/              # Custom React hooks
@@ -220,7 +220,7 @@ import { GenerateResponse } from '@/types'; // Re-exported from shared
 import { openDB } from 'idb';
 
 export async function getDB() {
-  return openDB('prompt-forge-db', 1, {
+  return openDB('refract-db', 1, {
     upgrade(db) {
       db.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
     },
