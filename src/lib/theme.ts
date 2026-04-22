@@ -101,30 +101,35 @@ export function adjustColorForTheme(hex: string, theme: 'dark' | 'light'): strin
   return hex;
 }
 
-export function applyTheme(theme: Theme): void {
+export function applyTheme(theme: Theme | undefined): void {
+  // Guard against undefined during Zustand hydration
+  const validTheme: 'dark' | 'light' = theme && (theme === 'dark' || theme === 'light')
+    ? theme
+    : 'dark';
+
   const html = document.documentElement;
   const root = html.style;
 
   // Set data attribute for CSS selectors
-  html.setAttribute('data-theme', theme);
+  html.setAttribute('data-theme', validTheme);
 
   // Apply CSS variables
-  const variables = CSS_VARIABLES[theme as 'dark' | 'light'];
+  const variables = CSS_VARIABLES[validTheme];
   for (const [key, value] of Object.entries(variables)) {
     root.setProperty(key, String(value));
   }
 
   // Adjust model colors
   const modelColors = {
-    '--color-qwen': adjustColorForTheme('#00d4aa', theme),
-    '--color-claude': adjustColorForTheme('#cc785c', theme),
-    '--color-chatgpt': adjustColorForTheme('#74aa9c', theme),
-    '--color-kimi': adjustColorForTheme('#7c6fff', theme),
-    '--color-glm': adjustColorForTheme('#f5a623', theme),
-    '--color-gemini': adjustColorForTheme('#4285f4', theme),
-    '--color-gemma': adjustColorForTheme('#34a853', theme),
-    '--color-deepseek': adjustColorForTheme('#e8445a', theme),
-    '--color-generic': adjustColorForTheme('#a0a0c0', theme),
+    '--color-qwen': adjustColorForTheme('#00d4aa', validTheme),
+    '--color-claude': adjustColorForTheme('#cc785c', validTheme),
+    '--color-chatgpt': adjustColorForTheme('#74aa9c', validTheme),
+    '--color-kimi': adjustColorForTheme('#7c6fff', validTheme),
+    '--color-glm': adjustColorForTheme('#f5a623', validTheme),
+    '--color-gemini': adjustColorForTheme('#4285f4', validTheme),
+    '--color-gemma': adjustColorForTheme('#34a853', validTheme),
+    '--color-deepseek': adjustColorForTheme('#e8445a', validTheme),
+    '--color-generic': adjustColorForTheme('#a0a0c0', validTheme),
   };
 
   for (const [key, value] of Object.entries(modelColors)) {
