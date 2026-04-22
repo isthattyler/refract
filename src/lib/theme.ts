@@ -103,7 +103,7 @@ export function adjustColorForTheme(hex: string, theme: 'dark' | 'light'): strin
 
 export function applyTheme(theme: Theme): void {
   const html = document.documentElement;
-  const root = getComputedStyle(document.documentElement);
+  const root = html.style;
   
   let effectiveTheme: 'dark' | 'light';
   

@@ -29,5 +29,5 @@ export function tryParseJson(text: string): { success: boolean; data?: unknown; 
 
 export function isValidJsonObject(text: string): boolean {
   const result = tryParseJson(text);
-  return result.success && typeof result.data === 'object' && result.data !== null;
+  return result.success && typeof result.data === 'object' && result.data !== null && !Array.isArray(result.data);
 }
